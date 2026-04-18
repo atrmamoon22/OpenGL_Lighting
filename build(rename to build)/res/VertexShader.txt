@@ -1,0 +1,48 @@
+#version 330 core
+
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec2 texCoords;
+layout (location = 2) in vec3 normals;
+layout (location = 3) in vec3 tangents;
+
+out vec2 passTexCoords;
+out vec3 surfaceNormal;
+out float visibility;
+out vec3 fragPos;
+out vec3 T;
+out vec3 B;
+out vec3 N;
+out mat3 TBN;
+
+uniform mat4 transformationMatrix;
+uniform mat4 projectionMatrix;
+uniform mat4 viewMatrix;
+
+const float density = 0.0009;
+const float gradient = 1.5;
+
+void main(){
+
+   vec4 worldPos = transformationMatrix * vec4(aPos, 1.0);
+   vec4 positionRelativeToCam = viewMatrix * worldPos;
+   gl_Position = projectionMatrix * positionRelativeToCam;
+   passTexCoords = texCoords;
+
+   mat3 normalMatrix = transpose(inverse(mat3(transformationMatrix)));
+
+   surfaceNormal = normalMatrix * normals;
+
+   N = normalize(normalMatrix * normals);
+   T = normalize(normalMatrix * tangents);
+
+   T = normalize(T - dot(N, T) * N);
+
+   B = cross(N, T);
+
+   mat3 TBN = mat3(T,B,N);
+
+   float distance = length(positionRelativeToCam.xyz);
+   visibility = exp(-pow((distance*density), gradient));
+   visibility = clamp(visibility, 0.0, 1.0);
+   fragPos = vec3(worldPos);
+}
